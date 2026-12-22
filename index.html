@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cinder & Tide</title>
-<meta name="claude:search" content="Cinder & Tide is a two-faction strategy board game where every capture becomes a real-time arena duel. Players move fire and sea units across a 9 by 7 board with a shifting tide, then fight each clash by hand with keyboard or touch controls. Play against the computer or a friend on one keyboard. A tactics-meets-action game in the spirit of battle chess.">
+<meta name="claude:search" content="Cinder & Tide is a two-faction strategy board game where every capture becomes a real-time arena duel. Players move fire and sea units across a 9 by 7 board with a shifting tide, then fight each clash by hand with keyboard or touch controls. Every unit has a special move, and a gauntlet mode skips the board for 6 duels in a row. Play against the computer or a friend on one keyboard. A tactics-meets-action game in the spirit of battle chess.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
@@ -48,8 +48,11 @@ details summary{cursor:pointer;font-weight:700}
 details p,details li{font-size:14px;color:#c9c2b6}
 details ul{padding-left:18px;margin:6px 0}
 kbd{background:#263142;border:1px solid #3a4a60;border-radius:4px;padding:0 5px;font:700 12px ui-monospace,monospace}
-#menu{position:fixed;inset:0;background:rgba(4,6,10,.84);display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
-#menu[hidden]{display:none}
+#menu{position:fixed;inset:0;background:rgba(4,6,10,.84);display:grid;align-items:safe center;justify-items:center;padding:16px;z-index:5;overflow:auto}
+#menu[hidden],[hidden]{display:none!important}
+.gaunt{background:var(--panel2);border:1px solid #33425a;border-radius:9px;padding:11px 14px;margin-bottom:14px}.gaunt p{margin:8px 0;font-size:14px}
+#fighters{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:6px}#fighters .C{border-left:4px solid var(--c)}#fighters .T{border-left:4px solid var(--t)}
+#resume{width:100%;margin-top:14px}
 .mcard{background:linear-gradient(160deg,#1c120d,#0f1a24 60%,#082431);border:1px solid #3a4658;border-radius:18px;padding:26px;max-width:560px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .mcard h2{font:800 clamp(32px,6vw,48px)/1.05 Cinzel,serif;margin:0 0 6px}
 .mcard p{color:#cfc6b8;margin:0 0 16px}
@@ -73,7 +76,7 @@ kbd{background:#263142;border:1px solid #3a4a60;border-radius:4px;padding:0 5px;
   <div id="stage"><canvas id="cv" aria-label="Game board"></canvas></div>
   <aside>
     <div class="card turn" id="turn">Cinder to move <small>Round 1</small></div>
-    <div class="card">
+    <div class="card" id="gaugecard">
       <h3>Tide gauge</h3>
       <div class="gbar" id="gbar"></div>
       <p class="mute" id="gtext"></p>
@@ -99,8 +102,12 @@ kbd{background:#263142;border:1px solid #3a4a60;border-radius:4px;padding:0 5px;
         <li>Take turns moving one unit. Ground units walk around others; flyers and leaders go anywhere in range.</li>
         <li>Move onto an enemy and the two of you fight it out in the arena. Wounds carry over after the fight.</li>
         <li>Fighting on your own colour gives +25% damage. The 3 middle columns change colour as the tide rises and falls each round.</li>
-        <li>Start your turn holding all 3 wellsprings, or destroy every enemy, to win. Wellsprings heal 15 a round.</li>
-        <li>Arena: Cinder uses <kbd>W A S D</kbd> + <kbd>F</kbd>. Tide uses arrows + <kbd>Enter</kbd>. Against the CPU, either set works, and <kbd>Space</kbd> attacks too. On touch screens, drag on the left half to move and hold the right half to attack.</li>
+        <li>Hold all 3 wellsprings at the start of 2 of your turns in a row, or destroy every enemy, to win. Wellsprings heal 15 a round.</li>
+        <li>Arena, against the CPU: <kbd>W A S D</kbd> or arrows to move, <kbd>Space</kbd> to attack, <kbd>E</kbd> for your special. On touch screens, drag on the left half to move and use the 2 buttons on the right.</li>
+        <li>Arena, 2 players: Cinder uses <kbd>W A S D</kbd>, <kbd>F</kbd> and <kbd>G</kbd>. Tide uses arrows, <kbd>Enter</kbd> and <kbd>.</kbd></li>
+        <li>Every unit type has its own special move. Select or hover a unit to read it.</li>
+        <li>Cinder hits burn. Tide hits slow. Leave a dashed circle before it erupts, and grab the orbs in the centre.</li>
+        <li>A unit that wins a fight gains a rank (up to 3): +10% damage and +10 health each.</li>
         <li>You attack in the direction you last moved.</li>
       </ul>
     </details>
@@ -115,11 +122,15 @@ kbd{background:#263142;border:1px solid #3a4a60;border-radius:4px;padding:0 5px;
     <div class="modes">
       <button class="C" data-mode="C"><b>Play as Cinder</b><span>You move first. The CPU plays Tide.</span></button>
       <button class="T" data-mode="T"><b>Play as Tide</b><span>The CPU plays Cinder and moves first.</span></button>
-      <button data-mode="2p"><b>2 players, one keyboard</b><span>Cinder on W A S D + F, Tide on arrows + Enter.</span></button>
+      <button data-mode="2p"><b>2 players, one keyboard</b><span>Cinder: W A S D, F and G. Tide: arrows, Enter and full stop.</span></button>
     </div>
+    <details class="gaunt"><summary>Gauntlet: 6 duels in a row, no board</summary>
+      <p>Pick a fighter. You heal a little and rank up after each win.</p>
+      <div id="fighters"></div></details>
     <div class="diff" id="diff"><span>CPU skill</span>
       <button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button>
     </div>
+    <button id="resume" hidden>Back to game</button>
   </div>
 </div>
 
@@ -141,6 +152,12 @@ const DESC={leader:'Glides 3 squares. Rapid bolts. Casts the spells.',skirm:'Qui
   brute:'Slow, with huge health. Slams the ground around itself.',flyer:'Flies 5 squares over anything. Light, fast bolts.',
   archer:'Heavy shots that travel slowly. Keep your distance.',striker:'Lunges in a straight line and hits hard on contact.'};
 const SIDE={C:'Cinder',T:'Tide'};
+/* one special move per role: name, cooldown in seconds, what it does */
+const SPEC={leader:{n:'Nova',cd:6,d:'fires a ring of 10 bolts'},skirm:{n:'Flicker',cd:3,d:'teleports forward and dodges everything for a moment'},
+  brute:{n:'Bulwark',cd:7,d:'blocks 70% of damage and bounces shots back for 1.8 seconds'},flyer:{n:'Gale',cd:4.5,d:'fires a fan of 5 bolts'},
+  archer:{n:'Mine',cd:4,d:'drops a mine that explodes when the enemy touches it'},striker:{n:'Frenzy',cd:8,d:'moves and attacks much faster for 2.5 seconds'}};
+const ORBS={heal:{col:'#8ee59a',t:'Heal'},power:{col:'#ff6b8b',t:'Power'},haste:{col:'#ffe27a',t:'Haste'}};
+const MAXLV=3,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,coarse=matchMedia('(pointer:coarse)').matches;
 const COL={C:{main:'#ff7a2f',light:'#ffd19a',dark:'#6e220b',ink:'#2a0d04',tA:'#4c2115',tB:'#3f1a10',glow:'255,122,47'},
            T:{main:'#34bfdc',light:'#b4f3ff',dark:'#08405a',ink:'#03202d',tA:'#11364f',tB:'#0d2c42',glow:'56,195,223'}};
 const SETUP=[['archer',0,0],['brute',0,1],['flyer',0,2],['leader',0,3],['flyer',0,4],['brute',0,5],['archer',0,6],
@@ -153,13 +170,15 @@ const FIGHT_LIMIT=45;
 let S=null,fight=null,sel=null,spell=null,blinkU=null,hover=null,busy=false,time=0,diffPick='normal';
 const disp=new Map();
 const keys=new Set();
-const touch={id:null,ox:0,oy:0,x:0,y:0,atk:null};
+const touch={id:null,ox:0,oy:0,x:0,y:0,atk:null,sp:null};
+let gen=0; /* bumped by every new game, so timers from the old one do nothing */
+function later(fn,ms){const g=gen;setTimeout(()=>{if(g===gen)fn()},ms)}
 
 /* ---------- sound ---------- */
 let AC=null,muted=false;
 const SFX={select:[520,700,.06,'triangle',.06],move:[260,180,.12,'sine',.1],bolt:[900,420,.08,'square',.03],melee:[220,90,.09,'sawtooth',.05],
   wave:[130,40,.32,'sawtooth',.09],dash:[380,950,.14,'triangle',.06],hit:[170,60,.12,'square',.07],win:[440,990,.7,'triangle',.1],
-  spell:[600,1300,.45,'sine',.08],die:[320,40,.55,'sawtooth',.09],clash:[90,300,.3,'triangle',.1]};
+  spell:[600,1300,.45,'sine',.08],die:[320,40,.55,'sawtooth',.09],special:[240,1100,.22,'square',.05],orb:[700,1400,.18,'triangle',.08],boom:[150,35,.4,'sawtooth',.1],clash:[90,300,.3,'triangle',.1]};
 function sfx(k){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const s=SFX[k],t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
   o.type=s[3];o.frequency.setValueAtTime(s[0],t);o.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);g.gain.setValueAtTime(s[4],t);g.gain.exponentialRampToValueAtTime(.0005,t+s[2]);
   o.connect(g).connect(AC.destination);o.start(t);o.stop(t+s[2]+.03)}catch(e){}}
@@ -174,10 +193,10 @@ function addUnit(side,role,c,r){const mh=Math.round(ROLES[role].hp*(side==='T'?1
 function newGame(mode,diff){
   S={units:[],turn:'C',round:1,g:0,gd:1,spells:{C:{mend:1,blink:1,surge:1},T:{mend:1,blink:1,surge:1}},mode,diff,log:[],winner:null,nid:1};
   for(const[role,c,r]of SETUP){addUnit('C',role,c,r);addUnit('T',role,8-c,r)}
-  disp.clear();sel=spell=blinkU=null;fight=null;busy=false;
+  gen++;disp.clear();sel=spell=blinkU=null;fight=null;busy=false;
   log('The tide is low. Cinder moves first.');
   $('#menu').hidden=true;ui();
-  if(isCPU(S.turn)){busy=true;setTimeout(cpuTurn,800)}
+  if(isCPU(S.turn)){busy=true;later(cpuTurn,800)}
 }
 function log(m){S.log.unshift(m);S.log.length=Math.min(S.log.length,30)}
 function moves(u){
@@ -201,6 +220,7 @@ function moves(u){
   }
   return out;
 }
+const holdsAll=s=>WELLS.every(([c,r])=>{const u=at(c,r);return u&&u.side===s});
 const leaderOf=s=>S.units.find(u=>u.side===s&&u.role==='leader');
 function hasAction(s){return S.units.some(u=>u.side===s&&moves(u).length)||(leaderOf(s)&&Object.values(S.spells[s]).some(Boolean))}
 
@@ -218,11 +238,16 @@ function endTurn(){
     S.round++;S.g+=S.gd;if(S.g>=7){S.g=7;S.gd=-1}else if(S.g<=0){S.g=0;S.gd=1}
     for(const[c,r]of WELLS){const u=at(c,r);if(u&&u.hp<u.max){u.hp=Math.min(u.max,u.hp+15)}}
   }
-  if(!S.winner&&WELLS.every(([c,r])=>{const u=at(c,r);return u&&u.side===S.turn})){S.winner=S.turn;log(`${SIDE[S.turn]} held all three wellsprings.`)}
+  /* holding all wells at the start of 2 of your turns in a row wins */
+  S.hold=S.hold||{C:0,T:0};
+  if(!holdsAll(S.turn))S.hold[S.turn]=0;
+  else if(!S.winner&&++S.hold[S.turn]>=2){S.winner=S.turn;log(`${SIDE[S.turn]} held all three wellsprings.`)}
+  if(!holdsAll(prev))S.hold[prev]=0;
+  else if(!S.winner)log(`${SIDE[prev]} holds all three wellsprings! ${SIDE[S.turn]} must break the hold.`);
   ui();
   if(S.winner){sfx('win');showEnd();return}
   if(!hasAction(S.turn)){log(`${SIDE[S.turn]} cannot act and passes.`);endTurn();return}
-  if(isCPU(S.turn)){busy=true;setTimeout(cpuTurn,700)}
+  if(isCPU(S.turn)){busy=true;later(cpuTurn,700)}
 }
 function cast(kind,a,b){
   const s=S.turn;S.spells[s][kind]=0;sfx('spell');
@@ -233,7 +258,7 @@ function cast(kind,a,b){
 }
 
 /* ---------- board AI ---------- */
-function strength(u,own){const R=ROLES[u.role];return u.hp*(R.dmg/R.cd)*R.eff*(own===u.side?1.25:1)*(u.side==='C'?1.1:1)}
+function strength(u,own){const R=ROLES[u.role];return u.hp*(R.dmg/R.cd)*R.eff*(own===u.side?1.25:1)*(u.side==='C'?1.1:1)*(1+.1*(u.lv||0))}
 function winProb(a,b,own){return 1/(1+Math.exp(-2.2*Math.log(strength(a,own)/strength(b,own))))}
 function reachable(e,c,r){const R=ROLES[e.role],dc=Math.abs(e.c-c),dr=Math.abs(e.r-r);return R.fly?Math.max(dc,dr)<=R.move:dc+dr<=R.move}
 function dist(u,c1,r1,c2,r2){return ROLES[u.role].fly?Math.max(Math.abs(c1-c2),Math.abs(r1-r2)):Math.abs(c1-c2)+Math.abs(r1-r2)}
@@ -247,7 +272,7 @@ function danger(u,c,r){let d=0;const own=owner(c,r);
 function scoreMove(u,m){
   const R=ROLES[u.role];let s=0;
   if(m.atk){const e=at(m.c,m.r),p=winProb(u,e,owner(m.c,m.r));
-    s=p*ROLES[e.role].val*1.4-(1-p)*R.val;if(isWell(m.c,m.r))s+=22*p;if(e.role==='leader')s+=12*p}
+    s=p*ROLES[e.role].val*1.4-(1-p)*R.val;if(isWell(m.c,m.r))s+=22*p+(holdsAll(e.side)?70*p+20:0);if(e.role==='leader')s+=12*p}
   else{
     if(isWell(m.c,m.r))s+=28;if(isWell(u.c,u.r))s-=30;
     s+=(nearest(u,u.c,u.r)-nearest(u,m.c,m.r))*2;
@@ -279,22 +304,49 @@ function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/214748
 function makeFight(att,def,c,r,own,cpu){
   const R=rng(c*131+r*977+(S?S.round:1)*53+7);
   const fs=[att,def].map(u=>{const Ro=ROLES[u.role],left=u.side==='C';
-    return{u,side:u.side,R:Ro,x:left?170:730,y:350,fx:left?1:-1,fy:0,hp:u.hp,max:u.max,r:Ro.r,cd:.5,dashT:0,dashHit:false,flash:0,kx:0,ky:0,
+    return{u,side:u.side,R:Ro,x:left?170:730,y:350,fx:left?1:-1,fy:0,hp:u.hp,max:u.max,r:Ro.r,cd:.5,dashT:0,dashHit:false,flash:0,kx:0,ky:0,sp:2,inv:0,shield:0,frenzy:0,haste:0,power:0,burn:0,chill:0,
       cpu:cpu(u.side),home:own===u.side,ai:{dir:[0,0],t:0,want:false,face:[1,0],stuck:0,lx:0,ly:0}}});
   const rocks=[];
   for(let i=0;i<2;i++){const x=300+R()*110,y=110+R()*480,rad=34+R()*22,pts=[];for(let k=0;k<9;k++)pts.push(.82+R()*.3);
     rocks.push({x,y,rad,pts},{x:W-x,y:H-y,rad,pts:pts.slice().reverse()})}
   if(R()<.6)rocks.push({x:450,y:350,rad:30+R()*14,pts:Array.from({length:9},()=>.85+R()*.25)});
-  return{att:fs[0],def:fs[1],fs,c,r,own,rocks,shots:[],parts:[],texts:[],rings:[],amb:[],phase:'intro',t:0,clock:FIGHT_LIMIT,shake:0,bg:null};
+  return{att:fs[0],def:fs[1],fs,c,r,own,rocks,shots:[],traps:[],hz:[],orbs:[],orbT:4,hzT:5,hzN:0,stop:0,parts:[],texts:[],rings:[],amb:[],phase:'intro',t:0,clock:FIGHT_LIMIT,shake:0,bg:null};
 }
 function startFight(a,d,c,r){
   const own=owner(c,r);
-  fight=makeFight(a,d,c,r,own,isCPU);
-  fight.bg=makeBg(own,c*7+r);
-  for(let i=0;i<45;i++)fight.amb.push(ambient(own,true));
+  launch(makeFight(a,d,c,r,own,isCPU),c*7+r);
   log(`${NAMES[a.side][a.role]} attacks ${NAMES[d.side][d.role]} on ${SIDE[own]} ground.`);
   sfx('clash');ui();
 }
+function launch(F,seed){
+  document.activeElement?.blur?.();touch.id=touch.atk=touch.sp=null;
+  fight=F;F.bg=makeBg(F.own,seed);for(let i=0;i<45;i++)F.amb.push(ambient(F.own,true));
+}
+/* ---------- gauntlet: one fighter against all six rivals ---------- */
+function startGauntlet(side,role,diff){
+  gen++;disp.clear();sel=spell=blinkU=null;busy=false;fight=null;
+  const mh=Math.round(ROLES[role].hp*(side==='T'?1.1:1));
+  S={units:[],turn:side,round:1,g:0,gd:1,spells:{C:{},T:{}},mode:side,diff,log:[],winner:null,nid:1,
+     gaunt:{i:0,foes:['skirm','archer','flyer','striker','brute','leader'],hero:{id:0,side,role,c:4,r:3,hp:mh,max:mh,lv:0}}};
+  $('#menu').hidden=true;log(`${NAMES[side][role]} enters the gauntlet.`);nextDuel();
+}
+function nextDuel(){
+  const G=S.gaunt,side=other(S.mode),role=G.foes[G.i],lv=Math.floor(G.i/2),mh=Math.round(ROLES[role].hp*(side==='T'?1.1:1))+lv*10;
+  S.round=G.i+1;
+  launch(makeFight(G.hero,{id:1,side,role,c:4,r:3,hp:mh,max:mh,lv},4,3,G.i%2?side:S.mode,isCPU),G.i*5+3);
+  sfx('clash');ui();
+}
+function bestRun(n){let b=0;try{b=+localStorage.getItem('ct-gauntlet')||0;if(n>b){b=n;localStorage.setItem('ct-gauntlet',n)}}catch(e){}return Math.max(b,n)}
+function gauntletResult(F){
+  const G=S.gaunt,h=F.att,e=F.def,win=h.hp>0&&(e.hp<=0||h.hp/h.max>e.hp/e.max);
+  if(!win){S.winner=other(S.mode);const b=bestRun(G.i);log(`Beaten by ${NAMES[e.side][e.u.role]}.`);ui();sfx('die');
+    showEnd(`Beaten in duel ${G.i+1} of 6. Best run: ${b}`,COL[e.side].main);return}
+  G.i++;levelUp(G.hero);G.hero.hp=Math.min(G.hero.max,Math.ceil(G.hero.hp+G.hero.max*.4));
+  log(`${NAMES[e.side][e.u.role]} falls.`);
+  if(G.i>=6){S.winner=S.mode;bestRun(6);ui();sfx('win');showEnd(`Gauntlet cleared by ${NAMES[h.side][h.u.role]}`,COL[h.side].main);return}
+  nextDuel();
+}
+function levelUp(u){if((u.lv||0)>=MAXLV)return false;u.lv=(u.lv||0)+1;u.max+=10;u.hp+=10;return true}
 function ambient(own,init){return{x:Math.random()*W,y:init?Math.random()*H:H+10,v:own==='C'?20+Math.random()*40:15+Math.random()*25,s:own==='C'?1+Math.random()*2:2+Math.random()*4,ph:Math.random()*6}}
 const P8=PI/4;
 function angDiff(a,b){let d=a-b;while(d>PI)d-=2*PI;while(d<-PI)d+=2*PI;return Math.abs(d)}
@@ -309,6 +361,8 @@ function aiThink(F,me,en,P){
     const a=Math.atan2(me.y-en.y,me.x-en.x),sa=Math.round(a/P8)*P8;
     tx=Math.max(60,Math.min(W-60,en.x+Math.cos(sa)*want));ty=Math.max(60,Math.min(H-60,en.y+Math.sin(sa)*want));
   }
+  const orb=F.orbs[0];
+  if(orb&&(orb.k!=='heal'||me.hp<me.max*.85)&&Math.hypot(orb.x-me.x,orb.y-me.y)<Math.hypot(orb.x-en.x,orb.y-en.y)*1.15){tx=orb.x;ty=orb.y}
   let mx=tx-me.x,my=ty-me.y,md=Math.hypot(mx,my);
   if(md<10){mx=my=0}else{mx/=md;my/=md}
   if(Math.random()<P.dodge)for(const s of F.shots){if(s.side===me.side)continue;
@@ -317,57 +371,101 @@ function aiThink(F,me,en,P){
     const cr=rx*uy-ry*ux;if(Math.abs(cr)<me.r+16){const sg=cr>=0?-1:1;mx=-uy*sg;my=ux*sg;break}}
   if(!R.fly)for(const k of F.rocks){const ox=me.x-k.x,oy=me.y-k.y,od=Math.hypot(ox,oy)||1;
     if(od<k.rad+me.r+34){mx+=ox/od*.9;my+=oy/od*.9}}
+  for(const z of F.hz){const ox=me.x-z.x,oy=me.y-z.y,od=Math.hypot(ox,oy)||1;if(z.t<1.1&&od<z.r+me.r+10&&Math.random()<P.dodge+.3){mx=ox/od;my=oy/od}}
+  for(const z of F.traps){const ox=me.x-z.x,oy=me.y-z.y,od=Math.hypot(ox,oy)||1;if(z.side!==me.side&&od<me.r+50&&Math.random()<P.dodge){mx+=ox/od*1.4;my+=oy/od*1.4}}
   if(ai.stuck>0){ai.stuck-=P.react;[mx,my]=[-my,mx]}
   else if(Math.hypot(me.x-ai.lx,me.y-ai.ly)<2&&md>40&&ai.dir[0]+ai.dir[1]!==0)ai.stuck=.45;
   ai.lx=me.x;ai.ly=me.y;
   const ml=Math.hypot(mx,my);ai.dir=ml>0?[mx/ml,my/ml]:[0,0];
-  ai.want=false;
+  ai.want=ai.wantSp=false;
   if(Math.random()>P.rate)return;
   const a=Math.atan2(dy,dx),s8=Math.round(a/P8)*P8,err=angDiff(a,s8),face=[Math.cos(s8),Math.sin(s8)];
+  if(me.sp<=0){const near=F.shots.some(s=>s.side!==me.side&&Math.hypot(s.x-me.x,s.y-me.y)<170),k=me.u.role;
+    ai.wantSp=k==='leader'?d<280:k==='skirm'?(near||d>120&&d<260):k==='brute'?(near||d<130):k==='flyer'?err<P.tol&&d<380:k==='archer'?d<240:d<330;
+    if(ai.wantSp)ai.face=face}
   if(R.atk==='bolt'&&err<P.tol&&d<640&&!segBlocked(F,me.x,me.y,en.x,en.y)){ai.want=true;ai.face=face}
   if(R.atk==='melee'&&d<R.reach+me.r+en.r+4){ai.want=true;ai.face=face}
   if(R.atk==='wave'&&d<R.reach+en.r-8){ai.want=true;ai.face=face}
   if(R.atk==='dash'&&err<P.tol*1.3&&d<270&&!segBlocked(F,me.x,me.y,en.x,en.y)){ai.want=true;ai.face=face}
 }
-const KEYS={C:{u:['KeyW'],d:['KeyS'],l:['KeyA'],r:['KeyD'],a:['KeyF']},T:{u:['ArrowUp'],d:['ArrowDown'],l:['ArrowLeft'],r:['ArrowRight'],a:['Enter','NumpadEnter','Slash']}};
+const KEYS={C:{u:['KeyW'],d:['KeyS'],l:['KeyA'],r:['KeyD'],a:['KeyF'],s:['KeyG']},T:{u:['ArrowUp'],d:['ArrowDown'],l:['ArrowLeft'],r:['ArrowRight'],a:['Enter','NumpadEnter','Slash'],s:['Period']}};
 function keyset(side){
   if(S.mode==='2p')return KEYS[side];
-  const A=KEYS.C,B=KEYS.T;return{u:[...A.u,...B.u],d:[...A.d,...B.d],l:[...A.l,...B.l],r:[...A.r,...B.r],a:[...A.a,...B.a,'Space']}}
+  const A=KEYS.C,B=KEYS.T;return{u:[...A.u,...B.u],d:[...A.d,...B.d],l:[...A.l,...B.l],r:[...A.r,...B.r],a:[...A.a,...B.a,'Space'],s:[...A.s,...B.s,'KeyE','KeyQ']}}
 const held=list=>list.some(k=>keys.has(k));
-function hit(F,e,dmg,kx,ky,col){
-  e.hp-=dmg;e.flash=.14;e.kx+=kx;e.ky+=ky;F.shake=Math.min(14,F.shake+dmg*.45);
+function hit(F,e,dmg,kx,ky,col,src){
+  if(e.inv>0){F.texts.push({x:e.x,y:e.y-e.r-8,txt:'Dodge',life:.7});return}
+  if(e.shield>0){dmg*=.3;kx*=.2;ky*=.2}
+  if(src){if(src.side==='C')e.burn=2;else e.chill=1.1}   /* fire burns, water slows */
+  e.hp-=dmg;e.flash=.14;e.kx+=kx;e.ky+=ky;F.shake=Math.min(14,F.shake+dmg*.45);F.stop=Math.min(.07,dmg*.004);
   burst(F,e.x,e.y,col,14,220);F.texts.push({x:e.x,y:e.y-e.r-8,txt:Math.round(dmg),life:.8});sfx('hit');
+}
+const power=(f,base)=>base*(f.home?1.25:1)*(f.side==='C'?1.1:1)*(1+.1*(f.u.lv||0))*(f.power>0?1.5:1);
+function shoot(F,f,ang,dmg,v,r,life){F.shots.push({x:f.x+Math.cos(ang)*(f.r+4),y:f.y+Math.sin(ang)*(f.r+4),vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,side:f.side,src:f,dmg:power(f,dmg),r,life,trail:[]})}
+function special(F,f){
+  const k=f.u.role,a=Math.atan2(f.fy,f.fx);f.sp=SPEC[k].cd;sfx('special');
+  F.texts.push({x:f.x,y:f.y-f.r-26,txt:SPEC[k].n+'!',life:.9});F.rings.push({k:'wave',x:f.x,y:f.y,rad:f.r+26,t:0,side:f.side});
+  if(k==='leader')for(let i=0;i<10;i++)shoot(F,f,a+i*PI/5,6,340,6,1.1);
+  if(k==='flyer')for(let i=-2;i<=2;i++)shoot(F,f,a+i*.2,6,460,5.5,1);
+  if(k==='skirm'){burst(F,f.x,f.y,COL[f.side].light,16,160);f.x+=f.fx*150;f.y+=f.fy*150;f.inv=.45;burst(F,f.x,f.y,COL[f.side].light,16,160)}
+  if(k==='brute')f.shield=1.8;
+  if(k==='striker')f.frenzy=2.5;
+  if(k==='archer'){F.traps.push({x:f.x,y:f.y,side:f.side,src:f,t:0});const mine=F.traps.filter(t=>t.side===f.side);if(mine.length>3)F.traps.splice(F.traps.indexOf(mine[0]),1)}
+}
+function boom(F,x,y,rad,side){F.rings.push({k:'wave',x,y,rad,t:0,side});burst(F,x,y,COL[side].main,26,300);sfx('boom');F.shake=Math.min(14,F.shake+6)}
+/* mines, eruptions and pickups */
+function arenaEvents(F,dt){
+  for(const t of F.traps){t.t+=dt;const e=F.fs.find(f=>f.side!==t.side);
+    if(t.t>.6&&!(e.inv>0)&&Math.hypot(e.x-t.x,e.y-t.y)<e.r+14){t.gone=true;boom(F,t.x,t.y,60,t.side);hit(F,e,power(t.src,16),0,0,COL[e.side].light,t.src)}}
+  F.traps=F.traps.filter(t=>!t.gone);
+  F.hzT-=dt;
+  if(F.hzT<=0){F.hzT=3.4;const f=F.fs[F.hzN++%2];F.hz.push({x:f.x,y:f.y,r:72,t:0})}
+  for(const z of F.hz){z.t+=dt;if(z.t>1.1&&!z.hit){z.hit=true;boom(F,z.x,z.y,z.r,F.own);
+    for(const f of F.fs){const ox=f.x-z.x,oy=f.y-z.y,d=Math.hypot(ox,oy)||1;if(d<z.r+f.r*.5){const push=F.own==='C'?250:1100;hit(F,f,F.own==='C'?12:6,ox/d*push,oy/d*push,COL[F.own].main)}}}}
+  F.hz=F.hz.filter(z=>z.t<1.5);
+  F.orbT-=dt;
+  if(F.orbT<=0&&!F.orbs.length){F.orbT=7;const ks=Object.keys(ORBS);
+    for(let i=0;i<20;i++){const x=W/2+(Math.random()-.5)*40,y=150+Math.random()*(H-240);if(F.rocks.some(k=>Math.hypot(k.x-x,k.y-y)<k.rad+34))continue;F.orbs.push({x,y,k:ks[Math.random()*3|0],t:0});break}}
+  for(const o of F.orbs){o.t+=dt;for(const f of F.fs)if(!o.gone&&Math.hypot(f.x-o.x,f.y-o.y)<f.r+18){o.gone=true;F.orbT=6;sfx('orb');
+    burst(F,o.x,o.y,ORBS[o.k].col,20,200);F.texts.push({x:o.x,y:o.y-24,txt:ORBS[o.k].t,life:1});
+    if(o.k==='heal')f.hp=Math.min(f.max,f.hp+f.max*.25);else f[o.k]=5}}
+  F.orbs=F.orbs.filter(o=>!o.gone);
 }
 function burst(F,x,y,col,n,sp){for(let i=0;i<n;i++){const a=Math.random()*2*PI,s=sp*(.3+Math.random());F.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.4,max:.75,col,size:2+Math.random()*3})}}
 function attack(F,f,e){
-  const R=f.R,dmg=R.dmg*(f.home?1.25:1)*(f.side==='C'?1.1:1);f.cd=R.cd;
+  const R=f.R,dmg=power(f,R.dmg);f.cd=R.cd;
   const rx=e.x-f.x,ry=e.y-f.y,d=Math.hypot(rx,ry)||1;
-  if(R.atk==='bolt'){F.shots.push({x:f.x+f.fx*(f.r+4),y:f.y+f.fy*(f.r+4),vx:f.fx*R.ps,vy:f.fy*R.ps,side:f.side,dmg,r:f.u.role==='archer'?8:5.5,life:2.4,trail:[]});sfx('bolt')}
+  if(R.atk==='bolt'){F.shots.push({x:f.x+f.fx*(f.r+4),y:f.y+f.fy*(f.r+4),vx:f.fx*R.ps,vy:f.fy*R.ps,side:f.side,src:f,dmg,r:f.u.role==='archer'?8:5.5,life:2.4,trail:[]});sfx('bolt')}
   if(R.atk==='melee'){F.rings.push({k:'slash',x:f.x,y:f.y,a:Math.atan2(f.fy,f.fx),rad:R.reach+f.r,t:0,side:f.side});sfx('melee');
-    if(d<=R.reach+f.r+e.r&&(rx*f.fx+ry*f.fy)/d>.2)hit(F,e,dmg,f.fx*260,f.fy*260,COL[e.side].light)}
+    if(d<=R.reach+f.r+e.r&&(rx*f.fx+ry*f.fy)/d>.2)hit(F,e,dmg,f.fx*260,f.fy*260,COL[e.side].light,f)}
   if(R.atk==='wave'){F.rings.push({k:'wave',x:f.x,y:f.y,rad:R.reach,t:0,side:f.side});sfx('wave');F.shake=Math.min(14,F.shake+5);
-    if(d<=R.reach+e.r)hit(F,e,dmg,rx/d*420,ry/d*420,COL[e.side].light)}
+    if(d<=R.reach+e.r)hit(F,e,dmg,rx/d*420,ry/d*420,COL[e.side].light,f)}
   if(R.atk==='dash'){f.dashT=.22;f.dashHit=false;sfx('dash')}
 }
 function fupdate(F,dt){
+  if(F.stop>0){F.stop-=dt;return}
   F.t+=dt;F.shake=Math.max(0,F.shake-dt*30);
   for(const a of F.amb){a.y-=a.v*dt;a.x+=Math.sin(time*1.3+a.ph)*10*dt;if(a.y<-10)Object.assign(a,ambient(F.own,false))}
-  if(F.phase==='intro'&&F.t>1.7){F.phase='fight';F.t=0}
+  if(F.phase==='intro'&&F.t>2.4){F.phase='fight';F.t=0}
   if(F.phase==='fight'){
-    F.clock-=dt;
+    F.clock-=dt;arenaEvents(F,dt);
     const P=DIFF[S?S.diff:'normal'];
     for(const f of F.fs){
-      const e=f===F.att?F.def:F.att;let dx=0,dy=0,atk=false;
+      const e=f===F.att?F.def:F.att;let dx=0,dy=0,atk=false,sp=false;
       if(f.cpu){f.ai.t-=dt;if(f.ai.t<=0){aiThink(F,f,e,P);f.ai.t=P.react*(.7+Math.random()*.6)}
-        [dx,dy]=f.ai.dir;if(f.ai.want){atk=true}}
-      else{const k=keyset(f.side);dx=(held(k.r)?1:0)-(held(k.l)?1:0);dy=(held(k.d)?1:0)-(held(k.u)?1:0);atk=held(k.a);
+        [dx,dy]=f.ai.dir;atk=f.ai.want;sp=f.ai.wantSp}
+      else{const k=keyset(f.side);dx=(held(k.r)?1:0)-(held(k.l)?1:0);dy=(held(k.d)?1:0)-(held(k.u)?1:0);atk=held(k.a);sp=held(k.s);
         if(touch.id!==null&&S.mode!=='2p'){const tx=touch.x-touch.ox,ty=touch.y-touch.oy,tl=Math.hypot(tx,ty);if(tl>12){dx=tx/tl;dy=ty/tl}}
-        if(touch.atk!==null&&S.mode!=='2p')atk=true}
+        if(S.mode!=='2p'){if(touch.atk!==null)atk=true;if(touch.sp!==null)sp=true}}
       const l=Math.hypot(dx,dy);if(l>0){dx/=l;dy/=l}
+      const spd=f.R.spd*(f.haste>0?1.35:1)*(f.frenzy>0?1.4:1)*(f.chill>0?.75:1);
+      for(const k of['inv','shield','frenzy','haste','power','chill','sp'])f[k]=Math.max(0,f[k]-dt);
+      if(f.burn>0){f.burn-=dt;f.hp-=2*dt;if(Math.random()<dt*14)F.parts.push({x:f.x+(Math.random()-.5)*f.r,y:f.y-f.r*.4,vx:0,vy:-70,life:.45,max:.5,col:'#ffa040',size:3})}
       if(f.dashT>0){f.dashT-=dt;f.x+=f.fx*f.R.spd*3.3*dt;f.y+=f.fy*f.R.spd*3.3*dt}
-      else{f.x+=dx*f.R.spd*dt;f.y+=dy*f.R.spd*dt;if(l>0&&!(f.cpu&&atk)){f.fx=dx;f.fy=dy}}
+      else{f.x+=dx*spd*dt;f.y+=dy*spd*dt;if(l>0&&!(f.cpu&&atk)){f.fx=dx;f.fy=dy}}
       f.x+=f.kx*dt;f.y+=f.ky*dt;const kd=Math.max(0,1-dt*9);f.kx*=kd;f.ky*=kd;
-      f.cd-=dt;f.flash-=dt;
+      f.cd-=dt*(f.frenzy>0?2:1);f.flash-=dt;
+      if(sp&&f.sp<=0&&f.dashT<=0){if(f.cpu){f.fx=f.ai.face[0];f.fy=f.ai.face[1];f.ai.wantSp=false}special(F,f)}
       if(atk&&f.cd<=0&&f.dashT<=0){if(f.cpu){f.fx=f.ai.face[0];f.fy=f.ai.face[1]}attack(F,f,e)}
       f.x=Math.max(24+f.r,Math.min(W-24-f.r,f.x));f.y=Math.max(24+f.r,Math.min(H-24-f.r,f.y));
       if(!f.R.fly)for(const k of F.rocks){const ox=f.x-k.x,oy=f.y-k.y,od=Math.hypot(ox,oy)||1,mn=k.rad+f.r;if(od<mn){f.x=k.x+ox/od*mn;f.y=k.y+oy/od*mn;if(f.dashT>0)f.dashT=0}}
@@ -375,14 +473,16 @@ function fupdate(F,dt){
     const[a,b]=F.fs,ox=b.x-a.x,oy=b.y-a.y,od=Math.hypot(ox,oy)||1,mn=a.r+b.r;
     if(od<mn){const p=(mn-od)/2;a.x-=ox/od*p;a.y-=oy/od*p;b.x+=ox/od*p;b.y+=oy/od*p;
       for(const[f,e]of[[a,b],[b,a]])if(f.dashT>0&&!f.dashHit){f.dashHit=true;f.dashT=0;
-        hit(F,e,f.R.dmg*(f.home?1.25:1)*(f.side==='C'?1.1:1),f.fx*480,f.fy*480,COL[e.side].light)}}
+        hit(F,e,power(f,f.R.dmg),f.fx*480,f.fy*480,COL[e.side].light,f)}}
     for(const s of F.shots){
       s.trail.push([s.x,s.y]);if(s.trail.length>8)s.trail.shift();
       s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
       if(s.x<10||s.x>W-10||s.y<10||s.y>H-10)s.life=0;
       for(const k of F.rocks)if(s.life>0&&Math.hypot(s.x-k.x,s.y-k.y)<k.rad){s.life=0;burst(F,s.x,s.y,'#bbb',6,120)}
       const e=s.side===a.side?b:a;
-      if(s.life>0&&Math.hypot(s.x-e.x,s.y-e.y)<e.r+s.r){s.life=0;hit(F,e,s.dmg,s.vx*.35,s.vy*.35,COL[e.side].light)}
+      if(s.life>0&&!(e.inv>0)&&Math.hypot(s.x-e.x,s.y-e.y)<e.r+s.r){
+        if(e.shield>0){s.vx*=-1;s.vy*=-1;s.side=e.side;s.src=e;s.trail=[];burst(F,s.x,s.y,'#fff',6,140)}
+        else{s.life=0;hit(F,e,s.dmg,s.vx*.35,s.vy*.35,COL[e.side].light,s.src)}}
     }
     F.shots=F.shots.filter(s=>s.life>0);
     const dead=F.fs.filter(f=>f.hp<=0);
@@ -399,11 +499,13 @@ function fupdate(F,dt){
 function resolveFight(){
   const F=fight;fight=null;const a=F.att,d=F.def;
   a.u.hp=Math.max(0,Math.ceil(a.hp));d.u.hp=Math.max(0,Math.ceil(d.hp));
+  if(S.gaunt){gauntletResult(F);return}
   const an=NAMES[a.side][a.u.role],dn=NAMES[d.side][d.u.role];
   if(F.result==='time')log(`Time runs out. ${dn} holds the square.`);
   else if(a.hp<=0&&d.hp<=0)log(`${an} and ${dn} destroy each other.`);
   else if(d.hp<=0)log(`${an} defeats ${dn}.`);
   else log(`${dn} defeats ${an}.`);
+  if(F.result==='ko')for(const f of[a,d])if(f.hp>0&&levelUp(f.u))log(`${NAMES[f.side][f.u.role]} reaches rank ${f.u.lv}: more damage and health.`);
   S.units=S.units.filter(u=>u.hp>0);
   if(a.hp>0&&d.hp<=0){a.u.c=F.c;a.u.r=F.r}
   endTurn();
@@ -442,6 +544,15 @@ function drawUnit(g,x,y,r,side,role,hpf,fx,fy,flash,fly){
   g.strokeStyle=hpf>.5?'#8ee59a':hpf>.25?'#f0d36b':'#ff6b5b';g.beginPath();g.arc(x,y,r+5,-PI/2,-PI/2+2*PI*Math.max(0,hpf));g.stroke();
   g.restore();
 }
+function pips(g,x,y,n){for(let i=0;i<n;i++){const px=x+(i-(n-1)/2)*11;g.fillStyle='#ffe27a';g.strokeStyle='#201500';g.lineWidth=1.5;g.beginPath();for(let k=0;k<10;k++){const a=-PI/2+k*PI/5,q=k%2?2.6:6;g.lineTo(px+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fill();g.stroke()}}
+function drawEvents(g,F){
+  for(const z of F.hz){const p=Math.min(1,z.t/1.1),C=COL[F.own];g.fillStyle=`rgba(${C.glow},${z.hit?.45*(1-(z.t-1.1)/.4):.1+p*.2})`;g.beginPath();g.arc(z.x,z.y,z.r,0,2*PI);g.fill();
+    if(!z.hit){g.strokeStyle='#fff';g.lineWidth=3;g.setLineDash([10,7]);g.stroke();g.setLineDash([]);g.fillStyle=`rgba(${C.glow},.4)`;g.beginPath();g.arc(z.x,z.y,z.r*p,0,2*PI);g.fill()}}
+  for(const t of F.traps){const C=COL[t.side];g.fillStyle=C.dark;g.strokeStyle=C.light;g.lineWidth=2;g.beginPath();for(let k=0;k<12;k++){const a=k*PI/6,q=k%2?9:15;g.lineTo(t.x+Math.cos(a)*q,t.y+Math.sin(a)*q)}g.closePath();g.fill();g.stroke();
+    g.fillStyle=Math.sin(time*10)>0?C.light:C.main;g.beginPath();g.arc(t.x,t.y,4,0,2*PI);g.fill()}
+  for(const o of F.orbs){const c=ORBS[o.k].col,y=o.y+Math.sin(time*4)*4;g.shadowColor=c;g.shadowBlur=22;g.fillStyle=c;g.beginPath();g.arc(o.x,y,15,0,2*PI);g.fill();g.shadowBlur=0;
+    g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.textAlign='center';g.font='800 14px Nunito Sans,sans-serif';g.fillStyle='#fff';g.fillText(ORBS[o.k].t,o.x,y+34)}
+}
 function drawBoard(){
   const g=cx;
   g.fillStyle='#06080c';g.fillRect(0,0,W,H);
@@ -471,6 +582,7 @@ function drawBoard(){
     if(isSel){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(d.x,d.y,36+Math.sin(time*6)*2,0,2*PI);g.stroke()}
     if(fight&&(u===fight.att.u||u===fight.def.u))continue;
     drawUnit(g,d.x,d.y,u.role==='brute'?28:u.role==='skirm'?20:24,u.side,u.role,u.hp/u.max,u.side==='C'?1:-1,0,0,ROLES[u.role].fly);
+    pips(g,d.x,d.y+40,u.lv||0);
   }
   g.fillStyle='rgba(255,255,255,.28)';g.font='700 12px Nunito Sans,sans-serif';g.textAlign='left';
   for(let c=0;c<COLS;c++)g.fillText('ABCDEFGHI'[c],c*TS+8,H-8);
@@ -504,11 +616,12 @@ function drawRock(g,k,own){
 }
 function drawFight(F){
   const g=cx;
-  g.save();if(F.shake>0)g.translate((Math.random()-.5)*F.shake,(Math.random()-.5)*F.shake);
+  g.save();if(F.shake>0&&!calm)g.translate((Math.random()-.5)*F.shake,(Math.random()-.5)*F.shake);
   g.drawImage(F.bg,0,0,W,H);
   for(const a of F.amb){if(F.own==='C'){g.fillStyle=`rgba(255,${140+a.s*30|0},60,${.4+Math.sin(time*5+a.ph)*.3})`;g.beginPath();g.arc(a.x,a.y,a.s,0,2*PI);g.fill()}
     else{g.strokeStyle='rgba(190,245,255,.35)';g.lineWidth=1;g.beginPath();g.arc(a.x,a.y,a.s,0,2*PI);g.stroke()}}
   for(const k of F.rocks)drawRock(g,k,F.own);
+  drawEvents(g,F);
   for(const r of F.rings){const C=COL[r.side],p=r.t/.3;
     if(r.k==='wave'){g.strokeStyle=`rgba(${C.glow},${1-p})`;g.lineWidth=10*(1-p)+2;g.beginPath();g.arc(r.x,r.y,r.rad*Math.min(1,p*1.6),0,2*PI);g.stroke()}
     else{g.strokeStyle=`rgba(255,255,255,${1-p})`;g.lineWidth=6*(1-p)+1;g.beginPath();g.arc(r.x,r.y,r.rad,r.a-.95+p*.4,r.a+.95+p*.4);g.stroke()}}
@@ -517,7 +630,9 @@ function drawFight(F){
     g.shadowColor=C.main;g.shadowBlur=16;g.fillStyle=C.light;g.beginPath();g.arc(s.x,s.y,s.r,0,2*PI);g.fill();g.shadowBlur=0}
   for(const f of F.fs){if(F.phase==='outro'&&f.hp<=0)continue;
     if(f.dashT>0){g.fillStyle=`rgba(${COL[f.side].glow},.3)`;for(let i=1;i<4;i++){g.beginPath();g.arc(f.x-f.fx*i*14,f.y-f.fy*i*14,f.r*(1-i*.15),0,2*PI);g.fill()}}
-    drawUnit(g,f.x,f.y,f.r*1.05,f.side,f.u.role,f.hp/f.max,f.fx,f.fy,f.flash,f.R.fly);
+    g.globalAlpha=f.inv>0?.45:1;drawUnit(g,f.x,f.y,f.r*1.05,f.side,f.u.role,f.hp/f.max,f.fx,f.fy,f.flash,f.R.fly);g.globalAlpha=1;
+    for(const[k,c]of[['shield','#ffffff'],['frenzy','#ff5a4e'],['power',ORBS.power.col],['haste',ORBS.haste.col]])if(f[k]>0){g.strokeStyle=c;g.lineWidth=k==='shield'?6:3;g.setLineDash(k==='shield'?[]:[7,6]);g.lineDashOffset=-time*50;g.beginPath();g.arc(f.x,f.y,f.r+(k==='shield'?14:k==='frenzy'?18:k==='power'?22:26),0,2*PI);g.stroke();g.setLineDash([])}
+    if(f.chill>0){g.fillStyle='rgba(150,235,255,.3)';g.beginPath();g.arc(f.x,f.y,f.r*1.05,0,2*PI);g.fill()}
     g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2;g.beginPath();g.moveTo(f.x+f.fx*(f.r*1.05+9),f.y+f.fy*(f.r*1.05+9));g.lineTo(f.x+f.fx*(f.r*1.05+17),f.y+f.fy*(f.r*1.05+17));g.stroke();
     if(f.cd>0&&F.phase==='fight'){g.fillStyle='rgba(255,255,255,.18)';g.fillRect(f.x-14,f.y+f.r*1.05+12,28,4);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(f.x-14,f.y+f.r*1.05+12,28*(1-f.cd/f.R.cd),4)}}
   for(const p of F.parts){g.globalAlpha=Math.max(0,p.life/p.max);g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.size,0,2*PI);g.fill()}g.globalAlpha=1;
@@ -530,27 +645,33 @@ function drawFight(F){
     g.fillStyle='#2a2f38';rr(g,bx,58,w,14,6);g.fill();
     g.fillStyle=C.main;rr(g,al==='left'?bx:bx+w-w*Math.max(0,f.hp/f.max),58,w*Math.max(0,f.hp/f.max),14,6);g.fill();
     g.textAlign=al;g.fillStyle='#fff';g.font='700 19px Cinzel,serif';g.fillText(NAMES[f.side][f.u.role]+(f.home?'  +25%':''),x,50);
-    g.font='700 13px Nunito Sans,sans-serif';g.fillStyle='rgba(255,255,255,.7)';g.fillText(`${Math.max(0,Math.ceil(f.hp))} / ${f.max}${f.cpu?'  CPU':''}`,x,98)}
+    g.font='700 13px Nunito Sans,sans-serif';g.fillStyle='rgba(255,255,255,.7)';g.fillText(`${Math.max(0,Math.ceil(f.hp))} / ${f.max}${f.cpu?'  CPU':''}`,x,98);
+    const S2=SPEC[f.u.role],rdy=f.sp<=0,sw=90,sx=al==='left'?x+110:x-110-sw;g.fillStyle='rgba(0,0,0,.55)';rr(g,sx,87,sw,15,6);g.fill();g.fillStyle=rdy?'#ffe27a':'rgba(255,226,122,.35)';rr(g,sx,87,Math.max(12,sw*(1-f.sp/S2.cd)),15,6);g.fill();
+    g.textAlign='center';g.font='800 12px Nunito Sans,sans-serif';g.fillStyle=rdy?'#201500':'#fff';g.fillText(S2.n,sx+sw/2,99);
+    pips(g,al==='left'?x+225:x-225,95,f.u.lv||0)}
   g.textAlign='center';g.fillStyle='#fff';g.font='800 26px Nunito Sans,sans-serif';g.fillText(Math.max(0,Math.ceil(F.clock)),W/2,62);
   if(F.phase==='intro'){
     g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,H/2-90,W,180);g.fillStyle='#fff';
-    g.font='800 40px Cinzel,serif';g.fillText(F.t>1.1?'Fight!':`${NAMES[F.att.side][F.att.u.role]} vs ${NAMES[F.def.side][F.def.u.role]}`,W/2,H/2-12);
+    g.font='800 40px Cinzel,serif';g.fillText(F.t>1.8?'Fight!':`${NAMES[F.att.side][F.att.u.role]} vs ${NAMES[F.def.side][F.def.u.role]}`,W/2,H/2-12);
     g.font='16px Nunito Sans,sans-serif';g.fillStyle='rgba(255,255,255,.85)';
-    const hum=F.fs.filter(f=>!f.cpu).map(f=>S.mode==='2p'?(f.side==='C'?'Cinder: W A S D to move, F to attack':'Tide: arrows to move, Enter to attack'):'Move with W A S D or arrows. Attack with Space, F or Enter.');
-    g.fillText(`${SIDE[F.own]} ground. ${hum.join('   ·   ')}`,W/2,H/2+30);
+    const hum=F.fs.filter(f=>!f.cpu).map(f=>S.mode==='2p'?(f.side==='C'?'Cinder: W A S D, F attack, G special':'Tide: arrows, Enter attack, . special'):coarse?'Drag left to move. Buttons on the right attack.':'Move: W A S D or arrows. Attack: Space. Special: E.');
+    g.fillText(`${S.gaunt?`Duel ${S.gaunt.i+1} of 6. `:''}${SIDE[F.own]} ground. ${hum.join('   ·   ')}`,W/2,H/2+30);
+    const me=F.fs.filter(f=>!f.cpu);if(me.length===1)g.fillText(`Your special, ${SPEC[me[0].u.role].n}: ${SPEC[me[0].u.role].d}.`,W/2,H/2+58);
   }
   if(F.phase==='outro'){
     g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,H/2-60,W,120);g.fillStyle='#fff';g.font='800 40px Cinzel,serif';
     const w=F.fs.filter(f=>f.hp>0);
-    g.fillText(F.result==='time'?`Time! ${NAMES[F.def.side][F.def.u.role]} holds`:w.length?`${NAMES[w[0].side][w[0].u.role]} wins`:'Both fall',W/2,H/2+14);
+    g.fillText(F.result==='time'?S.gaunt?'Time!':`Time! ${NAMES[F.def.side][F.def.u.role]} holds`:w.length?`${NAMES[w[0].side][w[0].u.role]} wins`:'Both fall',W/2,H/2+14);
   }
+  if(coarse&&S.mode!=='2p'&&F.phase==='fight'){const me=F.fs.find(f=>!f.cpu);g.textAlign='center';g.font='800 20px Nunito Sans,sans-serif';
+    for(const[y,t,on]of[[590,'Attack',me.cd<=0],[420,SPEC[me.u.role].n,me.sp<=0]]){g.globalAlpha=on?.75:.3;g.strokeStyle='#fff';g.lineWidth=3;g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(790,y,62,0,2*PI);g.fill();g.stroke();g.fillStyle='#fff';g.fillText(t,790,y+7)}g.globalAlpha=1}
   if(touch.id!==null&&!fight.fs.every(f=>f.cpu)){g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=3;g.beginPath();g.arc(touch.ox,touch.oy,50,0,2*PI);g.stroke();g.fillStyle='rgba(255,255,255,.4)';g.beginPath();g.arc(touch.x,touch.y,20,0,2*PI);g.fill()}
 }
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
   cx.setTransform(scale,0,0,scale,0,0);
-  if(S){if(fight){fupdate(fight,dt);if(fight)drawFight(fight);else drawBoard()}else drawBoard()}
+  if(S){if(fight){if($('#menu').hidden)fupdate(fight,fight.phase==='outro'&&fight.t<.35&&!calm?dt*.35:dt);if(fight)drawFight(fight);else drawBoard()}else drawBoard()}
   else{cx.fillStyle='#06080c';cx.fillRect(0,0,W,H)}
   requestAnimationFrame(frame);
 }
@@ -559,7 +680,8 @@ function frame(now){
 function ui(){
   if(!S)return;
   const t=$('#turn');t.className='card turn '+S.turn;
-  t.innerHTML=`${fight?'Battle!':S.winner?SIDE[S.winner]+' wins':SIDE[S.turn]+(isCPU(S.turn)?' (CPU) is thinking':' to move')} <small>Round ${S.round}</small>`;
+  for(const id of['gaugecard','spellcard'])$('#'+id).hidden=!!S.gaunt;
+  t.innerHTML=S.gaunt?`Gauntlet <small>Duel ${Math.min(6,S.gaunt.i+1)} of 6</small>`:`${fight?'Battle!':S.winner?SIDE[S.winner]+' wins':SIDE[S.turn]+(isCPU(S.turn)?' (CPU) is thinking':' to move')} <small>${holdsAll('C')?'Cinder holds all wells!':holdsAll('T')?'Tide holds all wells!':'Round '+S.round}</small>`;
   $('#gbar').innerHTML=Array.from({length:8},(_,i)=>`<i class="${i<=S.g&&S.g>0&&i>0?'on':''}${i===S.g?' now':''}"></i>`).join('');
   const tideTiles=[3,4,5].reduce((n,c)=>n+[0,1,2,3,4,5,6].filter(r=>owner(c,r)==='T').length,0);
   $('#gtext').textContent=`${S.g===0?'Low tide.':S.g===7?'High tide.':S.gd>0?'Tide rising.':'Tide falling.'} The sea holds ${tideTiles} of the 21 middle squares.`;
@@ -570,16 +692,17 @@ function ui(){
   info();
 }
 function info(){
-  const id=sel||(hover&&at(hover[0],hover[1])?.id),u=S.units.find(u=>u.id===id);
+  const id=sel||(hover&&at(hover[0],hover[1])?.id),u=S.gaunt?S.gaunt.hero:S.units.find(u=>u.id===id);
   if(!u){$('#info').innerHTML='<p class="mute">Click one of your units to see where it can go. Hover any unit for its details.</p>';return}
   const R=ROLES[u.role];
   $('#info').innerHTML=`<div class="ihead"><b>${NAMES[u.side][u.role]}</b><span>${SIDE[u.side]}</span></div><div class="hp"><i style="width:${u.hp/u.max*100}%"></i></div>
-    <p>${u.hp} / ${u.max} health · ${R.fly?'flies':'walks'} ${R.move}</p><p class="mute">${DESC[u.role]}</p><p class="mute">Standing on ${SIDE[owner(u.c,u.r)]} ground${isWell(u.c,u.r)?', on a wellspring':''}.</p>`;
+    <p>${u.hp} / ${u.max} health · ${R.fly?'flies':'walks'} ${R.move}</p><p class="mute">${DESC[u.role]}</p><p class="mute"><b>${SPEC[u.role].n}</b> ${SPEC[u.role].d}.</p>${u.lv?`<p class="mute">Rank ${u.lv}: +${u.lv*10}% damage.</p>`:''}${S.gaunt?'':`<p class="mute">Standing on ${SIDE[owner(u.c,u.r)]} ground${isWell(u.c,u.r)?', on a wellspring':''}.</p>`}`;
 }
-function showEnd(){
-  $('#win').hidden=false;$('#win').textContent=`${SIDE[S.winner]} wins in round ${S.round}`;$('#win').style.color=COL[S.winner].main;
-  $('#mtitle').hidden=true;setTimeout(()=>{$('#menu').hidden=false},1200);
+function showEnd(msg,col){
+  $('#win').hidden=false;$('#win').textContent=msg||`${SIDE[S.winner]} wins in round ${S.round}`;$('#win').style.color=col||COL[S.winner].main;
+  $('#mtitle').hidden=true;later(()=>{openMenu()},1200);
 }
+function openMenu(){$('#resume').hidden=!S||!!S.winner;$('#menu').hidden=false}
 function tileAt(e){const b=cv.getBoundingClientRect();return[Math.floor((e.clientX-b.left)/b.width*COLS),Math.floor((e.clientY-b.top)/b.height*ROWS)]}
 function boardClick(c,r){
   if(!S||fight||S.winner||busy||isCPU(S.turn))return;
@@ -597,7 +720,7 @@ function boardClick(c,r){
 }
 cv.addEventListener('pointerdown',e=>{
   if(fight&&e.pointerType==='touch'){e.preventDefault();const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;
-    if(x<W/2&&touch.id===null){touch.id=e.pointerId;touch.ox=touch.x=x;touch.oy=touch.y=y}else if(x>=W/2)touch.atk=e.pointerId;
+    if(x<W/2&&touch.id===null){touch.id=e.pointerId;touch.ox=touch.x=x;touch.oy=touch.y=y}else if(x>=W/2){if(y<505)touch.sp=e.pointerId;else touch.atk=e.pointerId}
     cv.setPointerCapture?.(e.pointerId);return}
   if(!fight){const[c,r]=tileAt(e);boardClick(c,r)}
 });
@@ -605,7 +728,7 @@ cv.addEventListener('pointermove',e=>{
   if(fight){if(e.pointerId===touch.id){const b=cv.getBoundingClientRect();touch.x=(e.clientX-b.left)/b.width*W;touch.y=(e.clientY-b.top)/b.height*H}return}
   if(!S)return;const t=tileAt(e);if(!hover||hover[0]!==t[0]||hover[1]!==t[1]){hover=t;if(!sel)info()}
 });
-const endTouch=e=>{if(e.pointerId===touch.id)touch.id=null;if(e.pointerId===touch.atk)touch.atk=null};
+const endTouch=e=>{if(e.pointerId===touch.id)touch.id=null;if(e.pointerId===touch.atk)touch.atk=null;if(e.pointerId===touch.sp)touch.sp=null};
 cv.addEventListener('pointerup',endTouch);cv.addEventListener('pointercancel',endTouch);
 cv.addEventListener('pointerleave',e=>{endTouch(e);if(!fight){hover=null;if(S&&!sel)info()}});
 const GAME_KEYS=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','Slash']);
@@ -620,14 +743,17 @@ for(const k of['mend','blink','surge'])$('#sp-'+k).addEventListener('click',()=>
   if(!S||fight||isCPU(S.turn))return;
   if(k==='surge'){cast('surge');return}
   spell=spell===k?null:k;blinkU=null;sel=null;ui()});
-$('#btn-new').addEventListener('click',()=>{$('#win').hidden=true;$('#mtitle').hidden=false;$('#menu').hidden=false});
+$('#btn-new').addEventListener('click',()=>{$('#win').hidden=true;$('#mtitle').hidden=false;openMenu()});
+$('#resume').addEventListener('click',()=>{$('#menu').hidden=true});
 $('#btn-snd').addEventListener('click',e=>{muted=!muted;e.target.textContent='Sound: '+(muted?'off':'on')});
 document.querySelectorAll('#diff button').forEach(b=>b.addEventListener('click',()=>{diffPick=b.dataset.d;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x===b))}));
+$('#fighters').innerHTML=['C','T'].map(sd=>Object.keys(ROLES).map(r=>`<button class="${sd}" data-side="${sd}" data-role="${r}">${NAMES[sd][r]}</button>`).join('')).join('');
+document.querySelectorAll('#fighters button').forEach(b=>b.addEventListener('click',()=>{$('#win').hidden=true;$('#mtitle').hidden=false;startGauntlet(b.dataset.side,b.dataset.role,diffPick)}));
 document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{$('#win').hidden=true;$('#mtitle').hidden=false;newGame(b.dataset.mode,diffPick)}));
 $('#menu').addEventListener('click',e=>{if(e.target.id==='menu'&&S&&!S.winner)$('#menu').hidden=true});
 
 /* test hook: run an AI-vs-AI duel without drawing */
-window.__ct={state:()=>S,sim(ra,sa,rb,sb,own,diff='normal'){
+window.__ct={state:()=>S,fight:()=>fight,sim(ra,sa,rb,sb,own,diff='normal'){
   const mk=(role,side)=>{const mh=Math.round(ROLES[role].hp*(side==='T'?1.1:1));return{id:0,side,role,c:0,r:0,hp:mh,max:mh}};
   const saved=S;S={diff};const F=makeFight(mk(ra,sa),mk(rb,sb),4,3,own,()=>true);let n=0;
   while(F.phase!=='outro'&&n<60*120){fupdate(F,1/60);n++}S=saved;
@@ -635,8 +761,8 @@ window.__ct={state:()=>S,sim(ra,sa,rb,sb,own,diff='normal'){
 
 resize();requestAnimationFrame(frame);
 const hot=window.claude?.hot;
-hot?.snapshot(()=>S&&!S.winner?{S}:{});
-function start(d){if(d&&d.S&&d.S.units){S=d.S;$('#menu').hidden=true;ui();if(isCPU(S.turn)){busy=true;setTimeout(cpuTurn,800)}}}
+hot?.snapshot(()=>S&&!S.winner&&!S.gaunt?{S}:{});
+function start(d){if(d&&d.S&&d.S.units){S=d.S;$('#menu').hidden=true;ui();if(isCPU(S.turn)){busy=true;later(cpuTurn,800)}}}
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
 </script>
